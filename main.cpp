@@ -158,7 +158,7 @@ int main(const int argc, char *argv[]) {
     });
 
     ui->on_reboot([ui] {
-    root_system("reboot");
+    system("reboot");
 });
 
     ui->run();
