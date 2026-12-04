@@ -4,7 +4,7 @@ import {
     Button,
     HorizontalBox,
     StandardButton,
-    Button,
+    LineEdit,
     Palette,
     ScrollView,
     Switch,
@@ -23,10 +23,14 @@ export component MainWindow inherits Window {
     background: #E2E2E9;
 
     in-out property <bool> onlineStatus;
-    in-out property <bool> nvidiaStatus;
-    in-out property <bool> nvidiaStatusAfterReboot;
+    in-out property <int> nvidiaStatus:-1;
+    in-out property <int> nvidiaStatusAfterReboot:-1;
+    in-out property <bool> gpuRadioGroupEnabled:false;
     in-out property <int> perfMode:-1;
     in-out property <bool> modeRadioGroupEnabled:false;
+    in-out property <bool> chargeLimitEnabled:false;
+    in-out property <string> chargeLimitText:"";
+    in-out property <bool> chargeLimitEdited:false;
     in-out property <float> cpuFanRatio:-1;
     in-out property <float> gpuFanRatio:-1;
     in-out property <int> cpuFan:-1;
@@ -37,8 +41,9 @@ export component MainWindow inherits Window {
     in-out property <bool> initialized: false;
 
     callback onlineStatusToggled(bool);
-    callback gpuToggled(bool);
+    callback gpuToggled(int);
     callback perfModeChange(int);
+    callback chargeLimitToggled(bool, string);
     callback reboot();
 
     ScrollView {
@@ -72,95 +77,185 @@ export component MainWindow inherits Window {
                     height: self.preferred-height;
                     background: #FFFFFF;
                     border-radius: 8px;
-                    HorizontalBox {
+                    VerticalBox {
                         Text {
-                            text: "独显直连";
+                            text: "显卡模式";
                             font-size: 16px;
                         }
 
+                        RadioGroup {
+                            orientation: horizontal;
+                            enabled <=> gpuRadioGroupEnabled;
+                            RadioButton {
+                                text: "混合输出";
+                                checked: nvidiaStatusAfterReboot == 0;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        nvidiaStatusAfterReboot = 0;
+                                        gpuRadioGroupEnabled = false;
+                                        gpuToggled(0);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "独显直连";
+                                checked: nvidiaStatusAfterReboot == 1;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        nvidiaStatusAfterReboot = 1;
+                                        gpuRadioGroupEnabled = false;
+                                        gpuToggled(1);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "屏蔽独显";
+                                checked: nvidiaStatusAfterReboot == 2;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        nvidiaStatusAfterReboot = 2;
+                                        gpuRadioGroupEnabled = false;
+                                        gpuToggled(2);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: self.preferred-height;
+                    background: #FFFFFF;
+                    border-radius: 8px;
+                    VerticalBox {
+                        Text {
+                            text: "性能模式";
+                            font-size: 16px;
+                        }
+
+                        RadioGroup {
+                            orientation: horizontal;
+                            enabled <=> modeRadioGroupEnabled;
+                            RadioButton {
+                                text: "办公";
+                                checked: perfMode == 0;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 0;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "均衡";
+                                checked: perfMode == 1;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 1;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "狂暴";
+                                checked: perfMode >= 2 && perfMode < 5;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 2;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "自定义";
+                                enabled: onlineStatus;
+                                checked: perfMode == 5;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 5;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+                        }
+
+                        RadioGroup {
+                            orientation: horizontal;
+                            enabled: perfMode >= 2 && perfMode < 5 && onlineStatus;
+                            RadioButton {
+                                text: "静音";
+                                checked: perfMode == 3;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 3;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+
+                            RadioButton {
+                                text: "高能";
+                                checked: perfMode == 4;
+                                toggled => {
+                                    if (initialized && self.checked) {
+                                        perfMode = 4;
+                                        modeRadioGroupEnabled = false;
+                                        perfModeChange(perfMode);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: self.preferred-height;
+                    background: #FFFFFF;
+                    border-radius: 8px;
+                    HorizontalBox {
+                        Text {
+                            text: "充电上限";
+                            font-size: 16px;
+                            vertical-alignment: center;
+                        }
+
+                        LineEdit {
+                            width: 80px;
+                            text <=> chargeLimitText;
+                            edited => {
+                                chargeLimitEdited = true;
+                            }
+                        }
+
+                        if chargeLimitEdited: Button {
+                            text: "修改";
+                            clicked => {
+                                chargeLimitEdited = false;
+                                chargeLimitToggled(true, chargeLimitText);
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+
                         Switch {
-                            checked <=> nvidiaStatusAfterReboot;
-                            toggled => { gpuToggled(nvidiaStatusAfterReboot) }
-                        }
-                    }
-                }
-
-                RadioGroup {
-                    orientation: horizontal;
-                    enabled <=> modeRadioGroupEnabled;
-                    RadioButton {
-                        text: "办公";
-                        checked: perfMode == 0;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 0;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
-                            }
-                        }
-                    }
-
-                    RadioButton {
-                        text: "均衡";
-                        checked: perfMode == 1;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 1;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
-                            }
-                        }
-                    }
-
-                    RadioButton {
-                        text: "狂暴";
-                        checked: perfMode >= 2 && perfMode < 5;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 2;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
-                            }
-                        }
-                    }
-
-                    RadioButton {
-                        text: "自定义";
-                        enabled: onlineStatus;
-                        checked: perfMode == 5;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 5;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
-                            }
-                        }
-                    }
-                }
-
-                RadioGroup {
-                    orientation: horizontal;
-                    enabled: perfMode >= 2 && perfMode < 5 && onlineStatus;
-                    RadioButton {
-                        text: "静音";
-                        checked: perfMode == 3;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 3;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
-                            }
-                        }
-                    }
-
-                    RadioButton {
-                        text: "高能";
-                        checked: perfMode == 4;
-                        toggled => {
-                            if (initialized && self.checked) {
-                                perfMode = 4;
-                                modeRadioGroupEnabled = false;
-                                perfModeChange(perfMode);
+                            checked <=> chargeLimitEnabled;
+                            toggled => {
+                                if (chargeLimitEnabled) {
+                                    chargeLimitEdited = false;
+                                }
+                                chargeLimitToggled(chargeLimitEnabled, chargeLimitText);
                             }
                         }
                     }
@@ -178,12 +273,12 @@ export component MainWindow inherits Window {
 
                 InfoCard {
                     title: "显卡状态";
-                    text: nvidiaStatus ? "独显直连" : "混合输出";
+                    text: nvidiaStatus == 1 ? "独显直连" : nvidiaStatus == 0 ? "混合输出" : nvidiaStatus == 2 ? "屏蔽独显" : "未知";
                 }
 
                 InfoCard {
                     title: "重启后的显卡状态";
-                    text: nvidiaStatusAfterReboot ? "独显直连" : "混合输出";
+                    text: nvidiaStatusAfterReboot == 1 ? "独显直连" : nvidiaStatusAfterReboot == 0 ? "混合输出" : nvidiaStatusAfterReboot == 2 ? "屏蔽独显" : "未知";
                 }
 
                 InfoCard {
