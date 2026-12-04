@@ -3,12 +3,15 @@
 [![Framework](https://img.shields.io/badge/Framework-Slint%20+%20C++-f59e0b.svg?style=flat-square)](https://slint.dev/)
 > 致力于让 蛟龙 16 Pro 2025 在 **Linux** 拥有完整体验
 # 界面概览
-<img width="700" alt="界面概览" src="https://github.com/user-attachments/assets/000f8463-c748-4461-a7dd-b384f2ed4960" />
+<img width="700" alt="界面概览" src="https://github.com/user-attachments/assets/47a922db-45ee-4e21-b13e-804dd64b6b0a" />
+
 
 # 亮点
-- 使用 **Slint + C++** 开发, 启动迅速, 内存、硬盘占用小
 - **完整实现**官方性能调节, 多模式自由切换
+- 支持**精确设置**充电上限
+- 支持硬件级**屏蔽独显**
 - 包含**硬件监控**功能, 可轻松监控硬件状态
+- 使用 **Slint + C++** 开发, 启动迅速, 内存、硬盘占用小
 
 # 兼容性
 本工具目前在以下环境下完成验证：
